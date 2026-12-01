@@ -49,16 +49,16 @@ The plugin registers two classes:
 
 ## Supported maps
 
-| Slot | Map | How it is used |
+| Slot | Map | What it gives you |
 |---|---|---|
-| albedo | BaseColor / Albedo / Diffuse (sRGB) | `ALBEDO` |
-| metallic | Metallic / Metalness | `METALLIC` |
-| roughness | Roughness | `ROUGHNESS` |
-| normal | Normal Map, OpenGL style (Y+) | `NORMAL_MAP` + Normal Strength |
-| emission | Emissive / Emission | `EMISSION` (× Emission Color × Energy) |
-| ao | Ambient Occlusion | `AO` (× AO Strength) |
-| opacity | Opacity / Alpha / Transparency | `ALPHA` or a cutout threshold (see below) |
-| height | Height / Displacement / Bump | UV parallax (fake relief) |
+| albedo | BaseColor / Albedo / Diffuse (sRGB) | surface color |
+| metallic | Metallic / Metalness | what is metal and what is plastic or wood |
+| roughness | Roughness | matte or glossy surface |
+| normal | Normal Map, OpenGL style (Y+) | small scratches, bevels and embossing without geometry |
+| emission | Emissive / Emission | glowing parts: lamps, screens, neon |
+| ao | Ambient Occlusion | darkening in crevices and seams |
+| opacity | Opacity / Alpha / Transparency | transparency: glass, foliage, mesh |
+| height | Height / Displacement / Bump | fake relief through parallax |
 | packed | ORM / RMA / MRA (packed) | AO, Roughness and Metallic from the channels of one texture |
 
 Anything not assigned as a map comes from the parameters (Metallic, Roughness,

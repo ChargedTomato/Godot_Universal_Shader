@@ -17,18 +17,30 @@ from file names automatically — both when dropping PNGs and when importing a f
 
 ## Features
 
-| Feature | Details |
-|---|---|
-| PBR | metal/rough: albedo, metallic, roughness, normal, emission, AO, **opacity**, **Height (parallax)** |
-| Tiles | any UDIM numbers 1001..1999, the grid does not have to be dense |
-| Plain textures | no numbers in the name: `Wood_BaseColor.png` → UV repeat 0..1 |
-| Packed maps | **ORM** from Substance Painter: R:AO, G:Roughness, B:Metallic in one texture (channels can be reassigned) |
-| Auto mode | UDIM or plain texture is detected from file names on import |
-| Import | drop PNGs into the inspector (fastest) or folder + prefix, names `name.1001.png` / `Wood_BaseColor.png` |
-| Transparency | **Auto** (from map contents, default) / Opaque / Scissor / Blend; in Blend opaque parts of the material write depth (`depth_prepass_alpha`) |
-| UV mode | UDIM (tiles by UV) or regular model (UV 0..1, texture repeat) |
-| Geometry | face culling: back / front / two-sided (**default** — meshes without thickness, like the Painter viewport) |
-| Saving | the material is saved to `.tres` and loads without rebuilding |
+In short: one material that replaces separate shaders for plain textures, UDIM sets and
+packed maps. Here is what that means in practice.
+
+- **One material for everything.** A plain map `Wood_BaseColor.png`, a UDIM set
+  `Wood_BaseColor.1001.png` and a packed `ORM` map — all of them are the same
+  `UDIMMaterial`. No need to keep three different shaders and remember which one goes
+  where.
+- **It figures out the texture format by itself.** On folder import or PNG drop the
+  material looks at file names: tile numbers (1001, 1002…) turn UDIM on, no numbers means
+  a regular PBR material with texture repeat. The switch stays for non-standard assets.
+- **Works with Substance Painter out of the box.** BaseColor, Normal, Height, Emissive,
+  Metallic, Roughness, AO and Opacity are sorted into slots by a word in the file name.
+  The **Godot** preset with a single ORM map (R:AO, G:Roughness, B:Metallic) works too —
+  the channels can be reassigned.
+- **Transparency sets itself up.** The default mode looks at the map alpha: translucent
+  pixels — `Blend`, only 0/1 — `Scissor`, no transparency — a regular opaque material.
+  In `Blend` the frame and handle do not show through each other.
+- **It does not break on meshes without thickness.** Both sides are drawn by default,
+  like in the Painter viewport: a lampshade, a leaf or a single-quad glass looks right
+  instead of "full of holes".
+- **Relief without extra geometry.** The Height map shifts UVs in the shader — seams,
+  rivets and fabric look three-dimensional while the silhouette stays light.
+- **It stays a regular Godot resource.** The material is saved to `.tres`, opens in the
+  inspector and loads in the game without rebuilding the shader.
 
 ## Hook up your textures (short version)
 

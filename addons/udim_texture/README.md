@@ -47,16 +47,16 @@
 
 ## Какие карты понимает
 
-| Слот | Карта | Как используется |
+| Слот | Карта | Что это даёт |
 |---|---|---|
-| albedo | BaseColor / Albedo / Diffuse (sRGB) | `ALBEDO` |
-| metallic | Metallic / Metalness | `METALLIC` |
-| roughness | Roughness | `ROUGHNESS` |
-| normal | Normal Map, OpenGL-стиль (Y+) | `NORMAL_MAP` + Normal Strength |
-| emission | Emissive / Emission | `EMISSION` (× Emission Color × Energy) |
-| ao | Ambient Occlusion | `AO` (× AO Strength) |
-| opacity | Opacity / Alpha / Transparency | `ALPHA` или порог отсечения (см. ниже) |
-| height | Height / Displacement / Bump | параллакс UV (рельеф «на глаз») |
+| albedo | BaseColor / Albedo / Diffuse (sRGB) | цвет поверхности |
+| metallic | Metallic / Metalness | где металл, а где пластик или дерево |
+| roughness | Roughness | матовая поверхность или глянцевая |
+| normal | Normal Map, OpenGL-стиль (Y+) | мелкие царапины, фаски и тиснение без геометрии |
+| emission | Emissive / Emission | светящиеся части: лампы, экраны, неон |
+| ao | Ambient Occlusion | затемнение в щелях и стыках |
+| opacity | Opacity / Alpha / Transparency | прозрачность: стекло, листва, сетка |
+| height | Height / Displacement / Bump | рельеф «на глаз» через параллакс |
 | packed | ORM / RMA / MRA (упакованная) | AO, Roughness и Metallic из каналов одной текстуры |
 
 Всё, что не задано картой, берётся из параметров (Metallic, Roughness, Albedo Color
