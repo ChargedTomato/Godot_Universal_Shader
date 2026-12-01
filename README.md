@@ -1,79 +1,81 @@
-# Universal Shader для Godot 4.7 — v1.7.0
+# Universal Shader for Godot 4.7 — v1.7.0
 
-Готовый аддон: `addons/udim_texture` — скопировать в проект и включить в
-`Project Settings → Plugins`. Подробности: `addons/udim_texture/README.md`.
+**English** · [Русский](README.ru.md)
 
-Установка без git: скачать `universal_shader-v1.7.0.zip` из раздела **Releases**
-и распаковать в корень проекта (внутри уже `addons/udim_texture/…` и README
-с инструкцией).
+Ready-to-use addon: `addons/udim_texture` — copy it into your project and enable it in
+`Project Settings → Plugins`. Details: `addons/udim_texture/README.md`.
+Prebuilt archive: `finals/universal_shader-v1.7.0.zip` — unpack it into the project root
+(it already contains `addons/udim_texture/…` and the README with instructions). Archives
+are not stored in git — they are published in **Releases**; the step-by-step guide is in
+`PUBLISH.md`.
 
-Универсальный материал: один и тот же `UDIMMaterial` работает с **обычными текстурами**
-(`Wood_BaseColor.png`), с **UDIM-тайлами** (`Wood_BaseColor.1001.png`) и с
-**упакованными картами ORM** из Substance Painter (R:AO, G:Roughness, B:Metallic).
-Режим UV определяется по именам файлов сам — и при перетаскивании PNG, и при импорте
-из папки.
+One universal material: the same `UDIMMaterial` works with **plain textures**
+(`Wood_BaseColor.png`), **UDIM tiles** (`Wood_BaseColor.1001.png`) and **packed ORM
+maps** from Substance Painter (R:AO, G:Roughness, B:Metallic). The UV mode is detected
+from file names automatically — both when dropping PNGs and when importing a folder.
 
 
-## Что умеет
+## Features
 
-| Возможность | Детали |
+| Feature | Details |
 |---|---|
-| PBR | metal/rough: albedo, metallic, roughness, normal, emission, AO, **opacity**, **Height (параллакс)** |
-| Тайлы | любые номера UDIM 1001..1999, сетка не обязана быть плотной |
-| Обычные текстуры | без номеров в имени: `Wood_BaseColor.png` → повтор UV 0..1 |
-| Упакованные карты | **ORM** из Substance Painter: R:AO, G:Roughness, B:Metallic в одной текстуре (каналы переназначаются) |
-| Авторежим | UDIM или обычная текстура определяется по именам файлов при импорте |
-| Импорт | перетащить PNG в инспектор (самое быстрое) или папка + префикс, имена `name.1001.png` / `Wood_BaseColor.png` |
-| Прозрачность | **Авто** (по содержимому карт, по умолчанию) / Непрозрачный / Scissor / Blend; в Blend непрозрачные части материала пишут глубину (`depth_prepass_alpha`) |
-| Режим UV | UDIM (тайлы по UV) или обычная модель (UV 0..1, повтор текстур) |
-| Геометрия | отсечение граней: задние / передние / двусторонний (**по умолчанию** — меши без толщины, как во вьюпорте Painter) |
-| Сохранение | материал сохраняется в `.tres` и грузится без пересборки |
+| PBR | metal/rough: albedo, metallic, roughness, normal, emission, AO, **opacity**, **Height (parallax)** |
+| Tiles | any UDIM numbers 1001..1999, the grid does not have to be dense |
+| Plain textures | no numbers in the name: `Wood_BaseColor.png` → UV repeat 0..1 |
+| Packed maps | **ORM** from Substance Painter: R:AO, G:Roughness, B:Metallic in one texture (channels can be reassigned) |
+| Auto mode | UDIM or plain texture is detected from file names on import |
+| Import | drop PNGs into the inspector (fastest) or folder + prefix, names `name.1001.png` / `Wood_BaseColor.png` |
+| Transparency | **Auto** (from map contents, default) / Opaque / Scissor / Blend; in Blend opaque parts of the material write depth (`depth_prepass_alpha`) |
+| UV mode | UDIM (tiles by UV) or regular model (UV 0..1, texture repeat) |
+| Geometry | face culling: back / front / two-sided (**default** — meshes without thickness, like the Painter viewport) |
+| Saving | the material is saved to `.tres` and loads without rebuilding |
 
-## Подключить свои текстуры (кратко)
+## Hook up your textures (short version)
 
-1. Разложи файлы как `Имя_BaseColor.1001.png`, `Имя_Roughness.1001.png`, … (UDIM)
-   **или** просто `Wood_BaseColor.png`, `Wood_Roughness.png` (обычные текстуры) и
-   положи в проект, например `res://textures/MyChar/`.
-2. Для карт Normal включи в доке **Import** → `Compress → Normal Map`.
-3. Создай **отдельный** `UDIMMaterial` (`Create New → Resource…`), выдели PNG в
-   FileSystem и перетащи их на поле **PNG Textures** — карты и тайлы разложатся
-   сами. (Альтернатива: **Import Folder** = путь к папке, **Import Prefix** =
-   `MyChar_`, кнопка **«Собрать материал из папки»**.) Затем `Ctrl+S`.
-4. Назначь материал в **Material Override** нужного `MeshInstance3D`
-   (материал внутри инстанса FBX не редактируется без **Editable Children**).
+1. Lay out the files as `Name_BaseColor.1001.png`, `Name_Roughness.1001.png`, … (UDIM)
+   **or** simply `Wood_BaseColor.png`, `Wood_Roughness.png` (plain textures) and put them
+   into the project, e.g. `res://textures/MyChar/`.
+2. For Normal maps enable `Compress → Normal Map` in the **Import** dock.
+3. Create a **separate** `UDIMMaterial` (`Create New → Resource…`), select the PNGs in
+   FileSystem and drop them onto the **PNG Textures** field — maps and tiles are sorted
+   automatically. (Alternative: **Import Folder** = folder path, **Import Prefix** =
+   `MyChar_`, button **"Build material from folder"**.) Then `Ctrl+S`.
+4. Assign the material to **Material Override** of the needed `MeshInstance3D`
+   (a material inside an FBX instance cannot be edited without **Editable Children**).
 
-Полная инструкция с таблицей ключевых слов, параметрами Height и разбором
-проблем — `addons/udim_texture/README.md` (он же лежит в архиве).
+The full guide with the keyword table, Height parameters and troubleshooting —
+`addons/udim_texture/README.md` (it is also inside the archive).
 
 
-## Что не так было со старым плагином
+## What was wrong with the old plugin
 
-| Проблема в 0.2 (Godot 4.2) | Как сделано сейчас |
+| Problem in 0.2 (Godot 4.2) | How it is done now |
 |---|---|
-| Хардкод 30 слотов `tile_1001..tile_1030` | тайлы берутся из набора/папки, любые номера UDIM |
-| Сеттер `@export` генерировал шейдер и вызывал `set_shader_parameter` до присвоения шейдера | генерация и параметры разделены, шейдер создаётся в `_init` и при изменении набора |
-| 30 сэмплеров в шейдере всегда | только реально назначенные тайлы |
-| Выбор тайла по 4 порогам из константы (ломается на нестандартных сетках) | `cell = floor(UV)`, тайл по номеру UDIM |
-| Импорт через `EditorFileDialog` + `push_error` без обратной связи | папка + префикс в инспекторе, кнопка, отчёт в консоли |
-| Неверные `set_shader` (в старой версии — пустой вызов), мусорные параметры | — |
+| Hardcoded 30 slots `tile_1001..tile_1030` | tiles come from the set/folder, any UDIM numbers |
+| The `@export` setter generated the shader and called `set_shader_parameter` before the shader was assigned | generation and parameters are separated, the shader is created in `_init` and when the set changes |
+| 30 samplers in the shader at all times | only the tiles that are actually assigned |
+| Tile selection by 4 thresholds from a constant (breaks on non-standard grids) | `cell = floor(UV)`, tile by UDIM number |
+| Import via `EditorFileDialog` + `push_error` with no feedback | folder + prefix in the inspector, a button, console report |
+| Wrong `set_shader` calls (an empty call in the old version), garbage parameters | — |
 
-## Ограничения
+## Limitations
 
-- Height — параллакс (смещение UV), а не реальная геометрия: силуэт не меняется.
-- Прозрачные слои внутри одной поверхности сортируются по объектам, а не по пикселям:
-  для двух наложенных стёкол/волос лучше `Scissor` или отдельные поверхности.
-- Один сэмплер на тайл: при десятках тайлов шейдер тяжелеет (предупреждение после 32).
+- Height is parallax (UV offset), not real geometry: the silhouette does not change.
+- Transparent layers inside one surface are sorted per object, not per pixel: for two
+  overlapping glasses/hair prefer `Scissor` or separate surfaces.
+- One sampler per tile: with dozens of tiles the shader gets heavy (warning after 32).
 
-## Авторство и лицензия
+## Credits and license
 
-- Лицензия — **MIT**, файл `LICENSE` (и `addons/udim_texture/LICENSE.txt` внутри архива).
-  MIT разрешает использовать, изменять, распространять и продавать при условии, что
-  сохранён текст копирайта; открывать код он не обязывает, но этот проект открыт.
-- **Оригинальный аддон:** [pkmollman/godot-udim-material-addon](https://github.com/pkmollman/godot-udim-material-addon)
-  (Godot 4.2, MIT). Спасибо автору за идею и базу — набор тайлов и материал, который
-  собирает их в шейдер.
-- **Переработка:** Universal Shader contributors — Godot 4.7, UDIM по `floor(UV)`,
-  обычные текстуры и UDIM в одном материале, автоопределение режима UV, упакованные
-  ORM-карты, Height-параллакс, drag&drop PNG, авто-прозрачность.
-- В копирайте указаны оба автора — так выполняется требование MIT сохранять
-  уведомление об авторских правах.
+- License — **MIT**, file `LICENSE` (and `addons/udim_texture/LICENSE.txt` inside the
+  archive). MIT allows use, modification, redistribution and sale as long as the
+  copyright notice is kept; it does not require opening the code, but this project is
+  open.
+- **Original addon:** [pkmollman/godot-udim-material-addon](https://github.com/pkmollman/godot-udim-material-addon)
+  (Godot 4.2, MIT). Thanks to the author for the idea and the base — a tile set and a
+  material that assembles it into a shader.
+- **Rework:** Universal Shader contributors — Godot 4.7, UDIM by `floor(UV)`, plain and
+  UDIM textures in one material, automatic UV mode detection, packed ORM maps, Height
+  parallax, PNG drag&drop, auto transparency.
+- Both authors are listed in the copyright notice — that fulfills MIT's requirement to
+  keep the copyright notice.
