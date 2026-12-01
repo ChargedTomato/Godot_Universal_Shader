@@ -1,0 +1,8 @@
+# Единые права и переводы строк
+* text=auto eol=lf
+
+# Бинарные файлы
+*.zip binary
+*.png binary
+*.fbx binary
+*.svg text
