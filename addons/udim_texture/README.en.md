@@ -331,7 +331,7 @@ This is handy when file names are non-standard or maps live in different folders
 | Emission Color / Energy | emission (multiplied by the Emission map; assigning a map turns the color white automatically if it was black) |
 | AO Strength | strength of the AO map shading |
 | Height Scale | parallax strength: UV offset per unit of height (0 — off) |
-| Height Steps | refinement iterations (1 — simple parallax, 8 — more accurate at grazing angles) |
+| Height Steps | parallax ray steps (1 — fast and rough, 8 — accurate; more steps — more precise at grazing angles) |
 | Height Base | Height map value that corresponds to the mesh plane (`0.5` — typical bake, `0` — if black is the base) |
 | Height Flip | invert the Height map |
 | UDIM Mode | on — tile by UV (UDIM); off — regular model with texture repeat |
@@ -351,7 +351,8 @@ looks "volumetric" only to the eye (the silhouette stays flat). Setup order:
    (Blender/Substance, average brightness ~0.5) keep `0.5`; if black is the base, set
    `0`.
 3. **Height Scale** — start with `0.02`–`0.05` and raise it until the relief appears.
-   Too large a value makes the texture "float" at grazing angles.
+   Larger values give deeper relief; at grazing angles the parallax fades out smoothly
+   on its own so the texture does not "float".
 4. **Height Flip** — if bumps look like dents.
 5. **Height Steps** — 4–8 is usually enough; 1 is the fastest option.
 
@@ -400,8 +401,8 @@ into each other.
 ## Limitations
 
 - Height is parallax (UV offset), not real geometry displacement: the silhouette does
-  not change, and very grazing angles may show distortion (`view_ts.z` clamping and
-  `Height Steps` smooth it out).
+  not change. The ray marches over the height map in steps (`Height Steps`), and at very
+  grazing angles the parallax fades out smoothly so the texture does not smear.
 - Transparency: `Auto` (default), `Alpha Scissor` (hard threshold) and `Blend`
   (translucent). In `Blend` the addon enables `depth_prepass_alpha`, so opaque parts of
   the same surface occlude correctly; objects are still sorted, not individual

@@ -237,7 +237,7 @@ enum CullMode {
 	set(value):
 		height_scale = value
 		_refresh()
-## Количество итераций уточнения (1 — обычный параллакс, 8+ — точнее на скользящих углах).
+## Количество шагов луча параллакса (1 — быстро и грубо, 8 — точно; больше шагов — точнее на скользящих углах).
 @export_range(1, 32) var height_steps: int = 8:
 	set(value):
 		height_steps = value
@@ -546,11 +546,17 @@ func _build_code() -> String:
 		code += "\treturn h - height_base;\n"
 		code += "}\n\n"
 
-		# Смещение UV по параллаксу: итеративно уточняем точку на поверхности.
+		# Смещение UV по параллаксу: луч из камеры идёт от верха рельефа вниз и ищет
+		# пересечение с картой высот (parallax occlusion). Метод неподвижной точки
+		# расходится на резких перепадах высот, а смещение / view_ts.z раздувается
+		# у скользящих углов — поэтому шаги линейные, а у скользящих углов эффект
+		# плавно затухает.
 		code += "vec2 parallax_uv(vec2 uv, vec3 t, vec3 b, vec3 n, vec3 view_dir) {\n"
 		if udim_mode:
 			code += "\tvec2 cell = floor(uv);\n"
-			code += "\tvec2 local = uv - cell;\n"
+			code += "\tvec2 base_uv = uv - cell;\n"
+		else:
+			code += "\tvec2 base_uv = uv;\n"
 		code += "\tfloat lt = dot(t, t);\n"
 		code += "\tfloat lb = dot(b, b);\n"
 		code += "\tfloat ln = dot(n, n);\n"
@@ -558,22 +564,40 @@ func _build_code() -> String:
 		code += "\tvec3 view_ts = normalize(vec3(dot(view_dir, t / sqrt(lt)), dot(view_dir, b / sqrt(lb)), dot(view_dir, n / sqrt(ln))));\n"
 		# TANGENT смотрит вдоль +U, BINORMAL — вверх экрана, т.е. вдоль -V,
 		# поэтому вертикальная составляющая смещения берётся со знаком минус.
-		code += "\tvec2 plane = vec2(view_ts.x, -view_ts.y) / max(view_ts.z, 0.2) * height_scale;\n"
+		code += "\tfloat facing = clamp(view_ts.z, 0.0, 1.0);\n"
+		code += "\tfloat fade = smoothstep(0.1, 0.6, facing);\n"
+		code += "\tvec2 dir = vec2(view_ts.x, -view_ts.y) / max(facing, 0.25) * height_scale * fade;\n"
+		code += "\tif (dot(dir, dir) < 1e-12) { return uv; }\n"
+		code += "\tint steps = clamp(height_steps, 1, 32);\n"
+		code += "\tfloat dz = 1.0 / float(steps);\n"
+		code += "\tfloat z = 1.0 - height_base;\n"
 		if udim_mode:
-			code += "\tvec2 pos = local;\n"
+			code += "\tvec2 p = clamp(base_uv + dir * z, vec2(0.0005), vec2(0.9995));\n"
 		else:
-			code += "\tvec2 pos = uv;\n"
-		code += "\tfor (int i = 0; i < 32; i++) {\n"
-		code += "\t\tif (i >= height_steps) { break; }\n"
+			code += "\tvec2 p = base_uv + dir * z;\n"
+		code += "\tfloat g_prev = z - height_dh(%s);\n" % ("cell, p" if udim_mode else "p")
+		code += "\tif (g_prev <= 0.0) { return %s; }\n" % ("cell + p" if udim_mode else "p")
+		code += "\tfor (int i = 1; i <= 32; i++) {\n"
+		code += "\t\tif (i > steps) { break; }\n"
+		code += "\t\tfloat z_cur = z - dz;\n"
 		if udim_mode:
-			code += "\t\tpos = local + plane * height_dh(cell, clamp(pos, vec2(0.0005), vec2(0.9995)));\n"
+			code += "\t\tvec2 p_cur = clamp(base_uv + dir * z_cur, vec2(0.0005), vec2(0.9995));\n"
+			code += "\t\tfloat g_cur = z_cur - height_dh(cell, p_cur);\n"
 		else:
-			code += "\t\tpos = uv + plane * height_dh(pos);\n"
+			code += "\t\tvec2 p_cur = base_uv + dir * z_cur;\n"
+			code += "\t\tfloat g_cur = z_cur - height_dh(p_cur);\n"
+		code += "\t\tif (g_cur <= 0.0) {\n"
+		code += "\t\t\tfloat w = g_prev / (g_prev - g_cur);\n"
+		if udim_mode:
+			code += "\t\t\treturn cell + clamp(mix(p, p_cur, w), vec2(0.0005), vec2(0.9995));\n"
+		else:
+			code += "\t\t\treturn mix(p, p_cur, w);\n"
+		code += "\t\t}\n"
+		code += "\t\tz = z_cur;\n"
+		code += "\t\tp = p_cur;\n"
+		code += "\t\tg_prev = g_cur;\n"
 		code += "\t}\n"
-		if udim_mode:
-			code += "\treturn cell + clamp(pos, vec2(0.0005), vec2(0.9995));\n"
-		else:
-			code += "\treturn pos;\n"
+		code += "\treturn %s;\n" % ("cell + p" if udim_mode else "p")
 		code += "}\n\n"
 
 	# Фрагментный шейдер.
