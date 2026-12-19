@@ -1,4 +1,4 @@
-# Universal Shader for Godot 4.7 (v1.7.1)
+# Universal Shader for Godot 4.7 (v1.7.2)
 
 **English** · [Русский](README.md)
 

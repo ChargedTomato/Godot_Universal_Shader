@@ -1,10 +1,10 @@
-# Universal Shader для Godot 4.7 — v1.7.1
+# Universal Shader для Godot 4.7 — v1.7.2
 
 [English](README.md) · **Русский**
 
 Готовый аддон: `addons/udim_texture` — скопировать в проект и включить в
 `Project Settings → Plugins`. Подробности: `addons/udim_texture/README.md`.
-Готовый архив: `finals/universal_shader-v1.7.1.zip` — распаковать в корень проекта
+Готовый архив: `finals/universal_shader-v1.7.2.zip` — распаковать в корень проекта
 (внутри уже `addons/udim_texture/…` и README с инструкцией). В git архивы не
 хранятся — они выкладываются в **Releases**; как это сделать, пошагово в `PUBLISH.md`.
 

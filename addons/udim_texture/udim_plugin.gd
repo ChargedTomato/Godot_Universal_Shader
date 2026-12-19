@@ -6,7 +6,7 @@ extends EditorPlugin
 ## регистрируются движком как обычные @tool-скрипты). Плагин нужен, чтобы аддон
 ## отображался в Project Settings -> Plugins и чтобы показать подсказку в консоли.
 
-const VERSION := "1.7.1"
+const VERSION := "1.7.2"
 
 
 func _enter_tree() -> void:

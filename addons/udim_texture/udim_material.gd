@@ -85,7 +85,10 @@ enum CullMode {
 	set(value):
 		png_textures = value
 		if Engine.is_editor_hint() and not value.is_empty():
-			sort_textures()
+			# Раскладку откладываем на следующий кадр: сеттер вызывается посреди
+			# drag&drop в инспекторе, и пересборка шейдера прямо здесь подвешивает
+			# редактор (несколько компиляций подряд на каждый брошенный файл).
+			_queue_sort()
 ## Кнопка: разложить PNG из поля выше по слотам заново.
 @export_tool_button("Разложить PNG по слотам", "Reload") var _sort_png_action: Callable = sort_textures
 
@@ -280,9 +283,21 @@ var _alpha_probe_mode := AlphaMode.OPAQUE
 ## из-за этого превращаться в непрозрачность.
 @export_storage var _auto_alpha_mode: int = AlphaMode.OPAQUE
 
+var _sort_queued := false
+var _sorting := false
+var _suspend_refresh := false
+
 
 func _init() -> void:
 	_refresh()
+
+
+## Отложенная раскладка PNG: несколько срабатываний сеттера подряд схлопываются в одну.
+func _queue_sort() -> void:
+	if _sort_queued or _sorting:
+		return
+	_sort_queued = true
+	sort_textures.call_deferred()
 
 
 func _validate_property(property: Dictionary) -> void:
@@ -294,6 +309,8 @@ func _validate_property(property: Dictionary) -> void:
 
 ## Пересобирает шейдер (если изменился набор тайлов) и параметры материала.
 func _refresh() -> void:
+	if _suspend_refresh:
+		return
 	var code := _build_code()
 	if code != _code:
 		_code = code
@@ -695,6 +712,9 @@ func _apply_params() -> void:
 ## Раскладывает PNG из [member png_textures] по слотам: слово в имени -> карта,
 ## четырёхзначный номер -> тайл UDIM.
 func sort_textures() -> void:
+	_sort_queued = false
+	if _sorting:
+		return
 	if png_textures.is_empty():
 		push_warning("UDIMMaterial: поле PNG пустое — перетащи в него файлы текстур.")
 		return
@@ -720,6 +740,11 @@ func sort_textures() -> void:
 	if groups.is_empty():
 		push_warning("UDIMMaterial: в именах файлов нет ключевых слов карты (BaseColor, Roughness, Normal, Height, AO, Emission).")
 		return
+
+	# Пакетная раскладка: слоты назначаются без пересборки шейдера на каждом шаге,
+	# один _refresh() в конце (иначе редактор делает несколько компиляций подряд).
+	_sorting = true
+	_suspend_refresh = true
 
 	# UDIM определяется по номерам в именах: есть 1002 и выше -> UDIM-режим,
 	# все файлы без номеров -> обычные текстуры с повтором.
@@ -760,6 +785,8 @@ func sort_textures() -> void:
 		print("UDIMMaterial: пропущены (нет слова карты в имени): ", ", ".join(skipped))
 	if not cleared.is_empty():
 		print("UDIMMaterial: очищены слоты без PNG: ", ", ".join(cleared))
+	_suspend_refresh = false
+	_sorting = false
 	emit_changed()
 	_refresh()
 
@@ -826,6 +853,8 @@ func scan_folder() -> void:
 
 	var bound: Array[String] = []
 	var skipped: Array[String] = []
+	# Пакетно: один _refresh() после раскладки всех слотов, а не на каждый слот.
+	_suspend_refresh = true
 	for base_name in groups.keys():
 		var map_name: String = base_name
 		if not import_prefix.is_empty():
@@ -851,6 +880,7 @@ func scan_folder() -> void:
 		print("  ", line)
 	if not skipped.is_empty():
 		print("UDIMMaterial: пропущены (нет подходящего слота): ", ", ".join(skipped))
+	_suspend_refresh = false
 	emit_changed()
 	_refresh()
 
