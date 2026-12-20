@@ -414,6 +414,11 @@ static func _probe_texture_alpha(tex: Texture2D, use_alpha: bool) -> int:
 	if img == null or img.is_empty():
 		return -1
 	img = img.duplicate()
+	# Текстуры с VRAM-сжатием (S3TC/BPTC/ETC2/ASTC) возвращают сжатый Image:
+	# его нельзя ни resize(), ни convert(), ни get_pixel() — сначала распаковываем.
+	if img.is_compressed():
+		if img.decompress() != OK:
+			return -1
 	if img.get_width() > ALPHA_PROBE_SIZE or img.get_height() > ALPHA_PROBE_SIZE:
 		img.resize(ALPHA_PROBE_SIZE, ALPHA_PROBE_SIZE, Image.INTERPOLATE_NEAREST)
 	img.convert(Image.FORMAT_RGBA8)
